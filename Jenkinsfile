@@ -12,10 +12,7 @@ pipeline {
         }
         stage('Test') {
             steps {
-                // Ganti sh menjadi bat
                 bat 'docker build --platform linux/amd64 --no-cache --target test -t %IMAGE_NAME%:test .'
-
-                // Gunakan ^ untuk lanjut baris di Windows batch
                 bat '''
                     docker run --rm --platform linux/amd64 ^
                     -e APP_ENV=testing ^
@@ -33,12 +30,8 @@ pipeline {
         }
         stage('Push Image') {
             steps {
-                withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials', usernameVariable: 'USER', passwordVariable: 'PASS')]) {
-                    // Menggunakan echo %PASS% | docker login... untuk Windows
-                    bat 'echo %PASS% | docker login -u %USER% --password-stdin'
-                    bat 'docker push %IMAGE_NAME%:%IMAGE_TAG%'
-                    bat 'docker push %IMAGE_NAME%:latest'
-                }
+                bat 'docker push %IMAGE_NAME%:%IMAGE_TAG%'
+                bat 'docker push %IMAGE_NAME%:latest'
             }
         }
         stage('Deploy') {
@@ -56,7 +49,7 @@ pipeline {
         }
     }
     post {
-        success { echo 'Pipeline Sukses: Aplikasi berhasil di-deploy otomatis.' }
-        failure { echo 'Pipeline Gagal: Cek log di atas.' }
+        success { echo 'Pipeline Sukses!' }
+        failure { echo 'Pipeline Gagal.' }
     }
 }
