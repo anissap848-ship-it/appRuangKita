@@ -1,4 +1,4 @@
-# Stage 1: Base PHP (Menggunakan image yang sudah lengkap ekstensinya)
+# Stage 1: Base PHP
 FROM serversideup/php:8.3-fpm-alpine AS base
 WORKDIR /var/www/html
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
@@ -8,6 +8,8 @@ FROM base AS test
 COPY composer.json composer.lock ./
 RUN composer install --prefer-dist --no-scripts
 COPY . .
+# Memberi izin tulis pada folder storage dan cache
+RUN chown -R www-data:www-data storage bootstrap/cache
 CMD ["php", "artisan", "test"]
 
 # Stage 3: Final (Production)
