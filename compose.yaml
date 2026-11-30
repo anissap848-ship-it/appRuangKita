@@ -16,7 +16,7 @@ services:
     build:
       context: .
       target: final
-    image: ruangkita-app:local
+    image: neshaolivia/ruangkita-app:latest
     env_file:
       - .env
     networks:
