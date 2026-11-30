@@ -8,8 +8,8 @@ FROM base AS test
 COPY composer.json composer.lock ./
 RUN composer install --prefer-dist --no-scripts
 COPY . .
-# Memberi izin tulis pada folder storage dan cache
-RUN chown -R www-data:www-data storage bootstrap/cache
+# Ganti perintah chown menjadi chmod
+RUN chmod -R 777 storage bootstrap/cache
 CMD ["php", "artisan", "test"]
 
 # Stage 3: Final (Production)
@@ -18,6 +18,6 @@ COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --prefer-dist
 COPY . .
 RUN composer dump-autoload --optimize \
-    && chown -R www-data:www-data storage bootstrap/cache
+    && chmod -R 777 storage bootstrap/cache
 EXPOSE 9000
 CMD ["php-fpm"]
