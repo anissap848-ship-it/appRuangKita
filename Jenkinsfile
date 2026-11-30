@@ -36,6 +36,10 @@ pipeline {
         }
         stage('Deploy') {
             steps {
+                // Membuat file .env dari Credentials Jenkins (ruangkita-env-file)
+                withCredentials([file(credentialsId: 'ruangkita-env-file', variable: 'ENV_FILE')]) {
+                    bat 'copy %ENV_FILE% .env'
+                }
                 bat 'docker compose down'
                 bat 'docker compose up -d'
             }
