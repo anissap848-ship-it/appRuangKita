@@ -14,7 +14,9 @@ services:
     image: nginx:alpine
     ports:
       - "8080:80"
-    # Baris volumes sudah dihapus dari sini
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./public:/var/www/html/public:ro
     networks:
       - backend
     depends_on:

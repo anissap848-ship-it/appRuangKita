@@ -46,14 +46,15 @@ pipeline {
         }
         stage('Smoke Test') {
             steps {
-                // Ganti timeout dengan PowerShell sleep
+                // Tunggu 20 detik agar aplikasi siap
                 bat 'powershell -Command "Start-Sleep -Seconds 20"'
 
                 // Jalankan migrasi
                 bat 'docker compose exec -T app php artisan migrate --force'
 
-                // Tes kesehatan aplikasi via Nginx di port 8080
-                bat 'curl -fsS http://localhost:8080/health'
+                // Tes health dari dalam Docker (menembak service web)
+                // Menggunakan 'web' sebagai hostname karena mereka ada di network yang sama
+                bat 'docker compose exec -T app curl -fsS http://web:80/health'
             }
         }
     }
