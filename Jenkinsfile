@@ -45,12 +45,12 @@ pipeline {
             }
         }
         stage('Smoke Test') {
-            steps {
-                bat 'timeout /t 15 /nobreak'
-                bat 'docker compose exec -T app php artisan migrate --force'
-                bat 'curl -fsS http://localhost:8080/health'
-            }
-        }
+    steps {
+        bat 'timeout /t 30 /nobreak'
+        bat 'docker compose exec -T app php artisan migrate --force'
+        bat 'curl -fsS http://localhost:8080/health'
+    }
+}
     }
     post {
         success { echo 'Pipeline Sukses!' }

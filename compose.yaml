@@ -1,6 +1,17 @@
 services:
-  web:
+  app:
     image: neshaolivia/ruangkita-app:latest
+    env_file:
+      - .env
+    networks:
+      - backend
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    image: nginx:alpine
     ports:
       - "8080:80"
     volumes:
@@ -10,20 +21,6 @@ services:
       - backend
     depends_on:
       - app
-    restart: unless-stopped
-
-  app:
-    build:
-      context: .
-      target: final
-    image: neshaolivia/ruangkita-app:latest
-    env_file:
-      - .env
-    networks:
-      - backend
-    depends_on:
-      db:
-        condition: service_healthy
     restart: unless-stopped
 
   db:
