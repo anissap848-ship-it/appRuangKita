@@ -45,12 +45,17 @@ pipeline {
             }
         }
         stage('Smoke Test') {
-    steps {
-        bat 'timeout /t 30 /nobreak'
-        bat 'docker compose exec -T app php artisan migrate --force'
-        bat 'curl -fsS http://localhost:8080/health'
-    }
-}
+            steps {
+                // Ganti timeout dengan PowerShell sleep
+                bat 'powershell -Command "Start-Sleep -Seconds 20"'
+
+                // Jalankan migrasi
+                bat 'docker compose exec -T app php artisan migrate --force'
+
+                // Tes kesehatan aplikasi via Nginx di port 8080
+                bat 'curl -fsS http://localhost:8080/health'
+            }
+        }
     }
     post {
         success { echo 'Pipeline Sukses!' }
