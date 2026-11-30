@@ -24,10 +24,19 @@ pipeline {
 
         stage('Test') {
             steps {
+                // Perbaikan:
+                // 1) .env tidak ada di repo (di-gitignore), jadi APP_KEY dibuat otomatis
+                //    dari image test (key:generate --show hanya mencetak key, tidak mengubah file).
+                // 2) "|| exit /b 1" memastikan stage gagal bila salah satu perintah gagal,
+                //    karena exit code bat di Jenkins hanya diambil dari perintah TERAKHIR.
                 bat """
-                    docker build --platform linux/amd64 --no-cache --target test -t %IMAGE_NAME%:test .
-                    for /f "tokens=1,* delims==" %%A in ('findstr /b "APP_KEY=" .env') do set "APP_KEY=%%B"
-                    docker run --rm --platform linux/amd64 -e APP_KEY="%APP_KEY%" %IMAGE_NAME%:test
+                    docker build --platform linux/amd64 --no-cache --target test -t %IMAGE_NAME%:test . || exit /b 1
+                    for /f "delims=" %%K in ('docker run --rm --platform linux/amd64 %IMAGE_NAME%:test php artisan key:generate --show') do set "APP_KEY=%%K"
+                    if "%APP_KEY%"=="" (
+                        echo APP_KEY gagal dibuat
+                        exit /b 1
+                    )
+                    docker run --rm --platform linux/amd64 -e APP_KEY=%APP_KEY% %IMAGE_NAME%:test || exit /b 1
                 """
             }
         }
@@ -35,7 +44,7 @@ pipeline {
         stage('Build Image') {
             steps {
                 bat """
-                    docker build --platform linux/amd64 --no-cache -t %IMAGE_NAME%:%IMAGE_TAG% -t %IMAGE_NAME%:latest .
+                    docker build --platform linux/amd64 --no-cache -t %IMAGE_NAME%:%IMAGE_TAG% -t %IMAGE_NAME%:latest . || exit /b 1
                 """
             }
         }
@@ -48,9 +57,9 @@ pipeline {
                     passwordVariable: 'DH_PASS'
                 )]) {
                     bat """
-                        echo %DH_PASS% | docker login -u %DH_USER% --password-stdin
-                        docker push %IMAGE_NAME%:%IMAGE_TAG%
-                        docker push %IMAGE_NAME%:latest
+                        echo %DH_PASS% | docker login -u %DH_USER% --password-stdin || exit /b 1
+                        docker push %IMAGE_NAME%:%IMAGE_TAG% || exit /b 1
+                        docker push %IMAGE_NAME%:latest || exit /b 1
                     """
                 }
             }
@@ -60,9 +69,9 @@ pipeline {
             steps {
                 bat """
                     if not exist .env copy .env.example .env
-                    docker compose down
-                    docker compose pull
-                    docker compose up -d
+                    docker compose down || exit /b 1
+                    docker compose pull || exit /b 1
+                    docker compose up -d || exit /b 1
                 """
             }
         }
