@@ -8,8 +8,15 @@ FROM base AS test
 COPY composer.json composer.lock ./
 RUN composer install --prefer-dist --no-scripts
 COPY . .
-# Ganti perintah chown menjadi chmod
-RUN chmod -R 777 storage bootstrap/cache
+
+USER root
+RUN mkdir -p storage/framework/sessions \
+    storage/framework/views \
+    storage/framework/cache \
+    storage/logs \
+    bootstrap/cache \
+    && chmod -R 777 storage bootstrap/cache
+
 CMD ["php", "artisan", "test"]
 
 # Stage 3: Final (Production)
@@ -17,7 +24,14 @@ FROM base AS final
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --prefer-dist
 COPY . .
-RUN composer dump-autoload --optimize \
+
+USER root
+RUN mkdir -p storage/framework/sessions \
+    storage/framework/views \
+    storage/framework/cache \
+    storage/logs \
+    bootstrap/cache \
     && chmod -R 777 storage bootstrap/cache
+
 EXPOSE 9000
 CMD ["php-fpm"]
