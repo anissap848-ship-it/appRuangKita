@@ -1,17 +1,66 @@
+
 <?php
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\RoomWebController;
 
-Route::get('/', function () {
-    return response()->json(['message' => 'Welcome to RuangKita API']);
+// LOGIN & REGISTER (khusus pengguna yang belum login)
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'login'])
+        ->name('login');
+
+    Route::post('/login', [AuthController::class, 'loginProcess'])
+        ->name('login.process');
+
+    Route::get('/register', [AuthController::class, 'register'])
+        ->name('register');
+
+    Route::post('/register', [AuthController::class, 'registerProcess'])
+        ->name('register.process');
 });
 
+// LOGOUT (khusus pengguna yang sudah login)
+Route::post('/logout', [AuthController::class, 'logout'])
+    ->middleware('auth')
+    ->name('logout');
+
+// CRUD RUANGAN (harus login)
+Route::middleware('auth')->group(function () {
+    Route::get('/', [RoomWebController::class, 'index'])
+        ->name('rooms.index');
+
+    Route::get('/rooms/create', [RoomWebController::class, 'create'])
+        ->name('rooms.create');
+
+    Route::post('/rooms', [RoomWebController::class, 'store'])
+        ->name('rooms.store');
+
+    Route::get('/rooms/{room}/edit', [RoomWebController::class, 'edit'])
+        ->name('rooms.edit');
+
+    Route::put('/rooms/{room}', [RoomWebController::class, 'update'])
+        ->name('rooms.update');
+
+    Route::delete('/rooms/{room}', [RoomWebController::class, 'destroy'])
+        ->name('rooms.destroy');
+});
+
+// HEALTH CHECK (untuk DevOps)
 Route::get('/health', function () {
     try {
         DB::connection()->getPdo();
-        return response()->json(['status' => 'healthy', 'database' => 'ok'], 200);
+
+        return response()->json([
+            'status' => 'healthy',
+            'database' => 'ok'
+        ], 200);
+
     } catch (\Exception $e) {
-        return response()->json(['status' => 'unhealthy', 'database' => 'error'], 500);
+        return response()->json([
+            'status' => 'unhealthy',
+            'database' => 'error'
+        ], 500);
     }
 });
