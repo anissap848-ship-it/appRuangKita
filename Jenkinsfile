@@ -26,7 +26,8 @@ pipeline {
             steps {
                 bat """
                     docker build --platform linux/amd64 --no-cache --target test -t %IMAGE_NAME%:test .
-                    docker run --rm --platform linux/amd64 %IMAGE_NAME%:test
+                    for /f "tokens=1,* delims==" %%A in ('findstr /b "APP_KEY=" .env') do set "APP_KEY=%%B"
+                    docker run --rm --platform linux/amd64 -e APP_KEY="%APP_KEY%" %IMAGE_NAME%:test
                 """
             }
         }
