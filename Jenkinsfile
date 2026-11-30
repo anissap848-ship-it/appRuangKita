@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        DOCKERHUB_REPO = 'neshaolivia/ruangkita-app'
+        IMAGE_NAME = 'neshaolivia/ruangkita-app'
         DOCKER_CREDS_ID = 'dockerhub-app-ruangkita'
         HEALTH_URL = 'http://localhost:8000/health'
         PREV_TAG_FILE = '.last_good_tag'
@@ -25,8 +25,8 @@ pipeline {
         stage('Test') {
             steps {
                 bat """
-                    docker build --target test -t ruangkita-test:${env.IMAGE_TAG} .
-                    docker run --rm ruangkita-test:${env.IMAGE_TAG}
+                    docker build --platform linux/amd64 --no-cache --target test -t %IMAGE_NAME%:test .
+                    docker run --rm --platform linux/amd64 %IMAGE_NAME%:test
                 """
             }
         }
@@ -34,7 +34,7 @@ pipeline {
         stage('Build Image') {
             steps {
                 bat """
-                    docker build --target final -t %DOCKERHUB_REPO%:%IMAGE_TAG% -t %DOCKERHUB_REPO%:latest .
+                    docker build --platform linux/amd64 --no-cache -t %IMAGE_NAME%:%IMAGE_TAG% -t %IMAGE_NAME%:latest .
                 """
             }
         }
@@ -48,8 +48,8 @@ pipeline {
                 )]) {
                     bat """
                         echo %DH_PASS% | docker login -u %DH_USER% --password-stdin
-                        docker push %DOCKERHUB_REPO%:%IMAGE_TAG%
-                        docker push %DOCKERHUB_REPO%:latest
+                        docker push %IMAGE_NAME%:%IMAGE_TAG%
+                        docker push %IMAGE_NAME%:latest
                     """
                 }
             }
@@ -59,6 +59,7 @@ pipeline {
             steps {
                 bat """
                     if not exist .env copy .env.example .env
+                    docker compose down
                     docker compose pull
                     docker compose up -d
                 """
@@ -67,7 +68,11 @@ pipeline {
 
         stage('Smoke Test') {
             steps {
+                bat """
+                    docker compose exec -T app php artisan migrate --force
+                """
                 powershell """
+                    Start-Sleep -Seconds 15
                     \$maxRetry = 10
                     \$ok = \$false
                     for (\$i = 1; \$i -le \$maxRetry; \$i++) {
@@ -95,16 +100,16 @@ pipeline {
 
     post {
         success {
-            echo "Pipeline RuangKita SUKSES (Build #${env.BUILD_NUMBER}, Tag: ${env.IMAGE_TAG})."
+            echo "Pipeline Sukses: Aplikasi berhasil di-deploy otomatis (Tag: ${env.IMAGE_TAG})."
         }
         failure {
-            echo "Pipeline RuangKita GAGAL! Menjalankan rollback otomatis ke image stabil sebelumnya..."
+            echo "Pipeline Gagal: Menjalankan rollback otomatis ke image stabil sebelumnya..."
             powershell """
                 if (Test-Path '${PREV_TAG_FILE}') {
                     \$prevTag = (Get-Content '${PREV_TAG_FILE}' -Raw).Trim()
                     if (-not [string]::IsNullOrWhiteSpace(\$prevTag)) {
                         Write-Host "Rollback ke tag: \$prevTag"
-                        docker tag "${env.DOCKERHUB_REPO}:\$prevTag" "${env.DOCKERHUB_REPO}:latest"
+                        docker tag "${env.IMAGE_NAME}:\$prevTag" "${env.IMAGE_NAME}:latest"
                         docker compose up -d
                     } else {
                         Write-Host "File ${PREV_TAG_FILE} kosong, melewati rollback."
