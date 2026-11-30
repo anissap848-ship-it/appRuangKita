@@ -1,7 +1,5 @@
-# Stage 1: Base PHP
-FROM php:8.3-fpm-alpine AS base
-RUN apk add --no-cache $PHPIZE_DEPS oniguruma-dev libzip-dev icu-dev unzip git curl \
-    && docker-php-ext-install pdo pdo_mysql mbstring zip intl opcache
+# Stage 1: Base PHP (Menggunakan image yang sudah lengkap ekstensinya)
+FROM serversideup/php:8.3-fpm-alpine AS base
 WORKDIR /var/www/html
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
