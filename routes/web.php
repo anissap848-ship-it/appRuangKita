@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Support\Facades\DB;
@@ -51,14 +52,6 @@ Route::middleware('auth')->group(function () {
 
 // HEALTH CHECK (untuk DevOps)
 Route::get('/health', function () {
-    // Sengaja dirusak untuk demo rollback (aktif jika file penanda ada di image)
-    if (file_exists(base_path('.break_health'))) {
-        return response()->json([
-            'status' => 'unhealthy',
-            'reason' => 'sengaja dirusak untuk demo rollback'
-        ], 500);
-    }
-
     try {
         DB::connection()->getPdo();
 
