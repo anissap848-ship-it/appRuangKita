@@ -90,4 +90,21 @@ class RoomWebController extends Controller
         return redirect()->route('rooms.index')
             ->with('success', 'Room successfully deleted!');
     }
+    // GET: Mengecek ketersediaan ruang untuk Kalender (mereturn JSON)
+    public function ketersediaan(Request $request, $id)
+    {
+        $tanggal = $request->query('tanggal', now()->format('Y-m-d'));
+
+        // Asumsi nama kolom di tabel bookings yang baru: room_id, start_time, end_time
+        $bookings = \App\Models\Booking::where('room_id', $id)
+            ->where('status', 'confirmed') // Mengikuti status dari fungsi destroy()
+            ->whereDate('start_time', $tanggal)
+            ->get(['start_time', 'end_time']);
+
+        return response()->json([
+            'room_id' => (int) $id,
+            'tanggal' => $tanggal,
+            'jadwal_terpakai' => $bookings
+        ], 200);
+    }
 }
