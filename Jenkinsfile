@@ -1,5 +1,8 @@
 pipeline {
     agent any
+    options {
+        disableConcurrentBuilds()
+    }
     environment {
         IMAGE_NAME = 'neshaolivia/ruangkita-app'
         IMAGE_TAG  = "${env.BUILD_NUMBER}"
@@ -94,4 +97,4 @@ pipeline {
             }
         }
     }
-} 
+}
