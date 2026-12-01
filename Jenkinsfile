@@ -2,14 +2,11 @@ pipeline {
     agent any
     environment {
         IMAGE_NAME = 'neshaolivia/ruangkita-app'
-        IMAGE_TAG = "${env.BUILD_NUMBER}"
-        PREV_TAG = ''
+        IMAGE_TAG  = "${env.BUILD_NUMBER}"
     }
     stages {
         stage('Checkout') {
-            steps {
-                checkout scm
-            }
+            steps { checkout scm }
         }
 
         stage('Test') {
@@ -41,53 +38,60 @@ pipeline {
 
         stage('Deploy') {
             steps {
-                // 1. Catat tag image yang sedang berjalan SEBELUM deploy baru
                 script {
-                    def currentRunningImage = bat(script: 'docker inspect --format="{{.Config.Image}}" appruangkita-app-1', returnStdout: true).trim()
-                    if (currentRunningImage.contains(":")) {
-                        // Ambil tag-nya saja (contoh: neshaolivia/ruangkita-app:20 -> 20)
-                        env.PREV_TAG = currentRunningImage.split(':')[1]
-                    } else {
-                        env.PREV_TAG = 'latest'
+                    // 1. Catat tag yang sedang berjalan SEBELUM deploy
+                    env.PREV_TAG = ''
+                    def img = bat(
+                        script: '@docker inspect --format="{{.Config.Image}}" appruangkita-app-1 2>nul',
+                        returnStdout: true
+                    ).trim()
+                    if (img.contains(':')) {
+                        def tag = img.tokenize(':').last()
+                        if (tag != 'latest') { env.PREV_TAG = tag }
                     }
+                    echo "Tag lama (sedang berjalan): '${env.PREV_TAG}'"
                 }
 
-                // 2. Siapkan .env dan deploy versi baru
-                withCredentials([file(credentialsId: 'ruangkita-env-file', variable: 'ENV_FILE')]) {bat 'copy %ENV_FILE% .env'
+                // 2. Siapkan .env lalu deploy tag baru
+                withCredentials([file(credentialsId: 'ruangkita-env-file', variable: 'ENV_FILE')]) {
+                    bat 'copy /Y %ENV_FILE% .env'
                 }
-                bat 'docker compose down'
-                bat 'docker compose up -d'
+                withEnv(["APP_TAG=${env.IMAGE_TAG}"]) {
+                    bat 'docker compose down'
+                    bat 'docker compose up -d'
+                }
             }
         }
 
         stage('Smoke Test') {
             steps {
-                // 3. Tes kesehatan aplikasi dari dalam Docker
-                bat 'powershell -Command "Start-Sleep -Seconds 15"'
-                bat 'docker compose exec -T app curl -fsS http://web:80/health'
+                retry(6) {
+                    sleep time: 10, unit: 'SECONDS'
+                    bat 'docker compose exec -T web wget -qO- http://127.0.0.1/health'
+                }
             }
         }
     }
 
     post {
         success {
-            echo 'Pipeline Sukses: Aplikasi berhasil di-deploy.'
+            echo "Pipeline sukses: aplikasi berjalan di tag ${env.IMAGE_TAG}"
         }
         failure {
-            // 4. ROLLBACK: Jika pipeline gagal (misal Smoke Test merah)
-            echo "Pipeline Gagal! Memulai Rollback ke tag sebelumnya: ${env.PREV_TAG}"
             script {
-                if (env.PREV_TAG != '' && env.PREV_TAG != 'null') {
-                    // Timpa image latest dengan image lama, lalu nyalakan ulang
-                    bat "docker pull %IMAGE_NAME%:${env.PREV_TAG}"
-                    bat "docker tag %IMAGE_NAME%:${env.PREV_TAG} %IMAGE_NAME%:latest"
-                    bat 'docker compose down'
-                    bat 'docker compose up -d'
-                    echo 'Rollback berhasil diselesaikan.'
+                if (env.PREV_TAG) {
+                    echo "ROLLBACK: kembali ke tag ${env.PREV_TAG}"
+                    withEnv(["APP_TAG=${env.PREV_TAG}"]) {
+                        bat 'docker compose down'
+                        bat 'docker compose up -d'
+                    }
+                    sleep time: 20, unit: 'SECONDS'
+                    bat 'docker compose exec -T web wget -qO- http://127.0.0.1/health'
+                    echo "Rollback berhasil, aplikasi kembali ke ${env.PREV_TAG}"
                 } else {
-                    echo 'Tidak ada tag sebelumnya untuk di-rollback.'
+                    echo 'Rollback dilewati: tidak ada tag lama yang bisa dikembalikan.'
                 }
             }
         }
     }
-}
+} 
