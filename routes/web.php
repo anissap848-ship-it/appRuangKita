@@ -45,6 +45,9 @@ Route::middleware('auth')->group(function () {
 
     Route::delete('/rooms/{room}', [RoomWebController::class, 'destroy'])
         ->name('rooms.destroy');
+
+    Route::get('/rooms/{id}/ketersediaan', [\App\Http\Controllers\RoomWebController::class, 'ketersediaan'])
+        ->name('rooms.ketersediaan');
 });
 
 // HEALTH CHECK (untuk DevOps)
