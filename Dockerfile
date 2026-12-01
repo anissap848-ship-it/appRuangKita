@@ -33,6 +33,6 @@ RUN mkdir -p storage/framework/sessions \
     bootstrap/cache \
     && chmod -R 777 storage bootstrap/cache
 
-ENV BREAK_HEALTH=true
+RUN touch /var/www/html/.break_health
 EXPOSE 9000
 CMD ["php-fpm"]

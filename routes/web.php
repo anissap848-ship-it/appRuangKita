@@ -51,8 +51,8 @@ Route::middleware('auth')->group(function () {
 
 // HEALTH CHECK (untuk DevOps)
 Route::get('/health', function () {
-    // Sengaja dirusak untuk demo rollback (hanya aktif jika ENV diset)
-    if (env('BREAK_HEALTH') === 'true') {
+    // Sengaja dirusak untuk demo rollback (aktif jika file penanda ada di image)
+    if (file_exists(base_path('.break_health'))) {
         return response()->json([
             'status' => 'unhealthy',
             'reason' => 'sengaja dirusak untuk demo rollback'
