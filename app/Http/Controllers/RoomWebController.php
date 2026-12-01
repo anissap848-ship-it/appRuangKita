@@ -80,7 +80,7 @@ class RoomWebController extends Controller
 
     public function destroy(Room $room)
     {
-        if ($room->bookings()->where('status', 'confirmed')->exists()) {
+        if ($room->bookings()->where('status', 'cancelled')->exists()) {
             return redirect()->route('rooms.index')
                 ->with('error', 'Room cannot be deleted because it has active bookings.');
         }
