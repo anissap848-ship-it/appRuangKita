@@ -33,5 +33,6 @@ RUN mkdir -p storage/framework/sessions \
     bootstrap/cache \
     && chmod -R 777 storage bootstrap/cache
 
+ENV BREAK_HEALTH=true
 EXPOSE 9000
 CMD ["php-fpm"]
