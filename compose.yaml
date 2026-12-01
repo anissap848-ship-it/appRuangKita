@@ -1,6 +1,7 @@
+
 services:
   app:
-    image: neshaolivia/ruangkita-app:latest
+    image: neshaolivia/ruangkita:${APP_TAG:-latest}
     env_file:
       - .env
     networks:
